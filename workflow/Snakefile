@@ -50,6 +50,12 @@ CMAP_OUTPUTS = (
     if CMAP_ENABLED else []
 )
 REPORT_OUTPUTS = [RESULTS / "report" / "report.html"]
+VERSION_OUTPUTS = expand(
+    RESULTS / "versions" / "{env}.tsv",
+    env=["r-deseq2"]
+    + (["r-enrichment"] if ENRICHMENT_ENABLED else [])
+    + (["py-decoupler"] if TFEA_ENABLED or PROGENY_ENABLED else []),
+)
 
 ALL_INPUTS = [
     RESULTS / "qc" / "qc_summary.tsv",

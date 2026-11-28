@@ -149,7 +149,7 @@ docker image prune                                   # 캐시 정리(선택)
 | **TFEA**                  | decoupler + ULM + CollecTRI                               | Top-30 TF + 전체 score + score별 target 기여도                         |
 | **Pathway 활성도**             | decoupler MLM + PROGENy                                    | Contrast 단위 pathway activity bar chart (input: DESeq2 Wald stat).   |
 | **cMap**         | Up/down DEG signature로 L2S2 paired query.                 | Ranked perturbagen                                                     |
-| **Audit trail**                | Config snapshot, MD5, session info, nf-core `pipeline_info/`. | 재현성 정보                                                            |
+| **Audit trail**                | Config snapshot, MD5, 분석 도구 버전, session info, nf-core `pipeline_info/`. | 재현성 정보                                                            |
 
 ## 저장소 구조
 

@@ -219,7 +219,7 @@ flowchart TD
 | **TFEA** | Infer upstream regulators consistent with the observed expression changes. | decoupleR univariate linear model (ULM) applied to the CollecTRI regulon network. | Per-contrast TF activity scores with significance. |
 | **Pathway activity** | Estimate canonical signalling-pathway activity per contrast. | decoupleR multivariate linear model (MLM) on the DESeq2 Wald statistic against PROGENy with top responsive targets. | Per-contrast pathway activity scores with *p*-values. |
 | **cMap** | Identify perturbagens producing transcriptomic signatures concordant or discordant with the contrast. | L2S2 / LINCS L1000 signature query using top up- and down-regulated genes. | Ranked perturbagen table with connectivity scores. |
-| **Audit trail** | Ensure reproducibility and provenance of the analysis. | Snapshot of configuration, input checksums, and computational environment. | Resolved config, input MD5 sums, and full session information. |
+| **Audit trail** | Ensure reproducibility and provenance of the analysis. | Snapshot of configuration, input checksums, and computational environment. | Resolved config, input MD5 sums, analysis tool versions, and session information. |
 :::
 
 ::: lang-ko
@@ -233,7 +233,7 @@ flowchart TD
 | **TFEA** | 발현 패턴을 설명하는 상위 조절자 추론. | CollecTRI regulon 네트워크에 대한 decoupleR ULM. | Contrast별 TF 활성 score와 유의성. |
 | **Pathway 활성도** | Contrast별 canonical signalling pathway 활성 추정. | DESeq2 Wald statistic을 PROGENy network에 대해 decoupleR MLM 적용 (top responsive targets). | Contrast별 pathway 활성 score와 *p*-value. |
 | **cMap** | 해당 contrast와 일치하거나 반대되는 transcriptomic signature의 perturbagen 탐색. | Top up / down 유전자로 L2S2 / LINCS L1000 signature 질의. | Connectivity score 기반 perturbagen ranking 표. |
-| **Audit trail** | 분석 재현성과 provenance 보장. | Config snapshot, 입력 checksum, 계산 환경 스냅샷. | 최종 config, 입력 MD5, 세션 정보. |
+| **Audit trail** | 분석 재현성과 provenance 보장. | Config snapshot, 입력 checksum, 계산 환경 스냅샷. | 최종 config, 입력 MD5, 분석 도구 버전, 세션 정보. |
 :::
 
 {{< include sections/_qc.qmd >}}
@@ -256,7 +256,6 @@ prim   <- de_cfg$primary   %||% list(padj = NA, abs_lfc = NA)
 sec    <- de_cfg$secondary %||% list(padj = NA, abs_lfc = NA)
 ora_cfg <- cfg$enrichment$ora  %||% list()
 gsea_cfg <- cfg$enrichment$gsea %||% list()
-tf_cfg   <- cfg$tfea    %||% list()
 dr_cfg   <- cfg$cmap    %||% list()
 
 cat("| Setting | Value |\n|---|---|\n")
@@ -264,9 +263,9 @@ cat(sprintf("| Enrichment enabled | %s |\n", cfg$enrichment$enabled %||% "—"))
 cat(sprintf("| TFEA enabled | %s |\n", cfg$tfea$enabled %||% "—"))
 cat(sprintf("| PROGENy enabled | %s |\n", cfg$progeny$enabled %||% "—"))
 cat(sprintf("| cMap enabled | %s |\n", cfg$cmap$enabled %||% "—"))
-cat(sprintf("| Primary DEG | padj < %s & |LFC| >= %s |\n",
+cat(sprintf("| Primary DEG | padj < %s & \\|LFC\\| >= %s |\n",
             prim$padj   %||% "—", prim$abs_lfc   %||% "—"))
-cat(sprintf("| Secondary DEG | padj < %s & |LFC| >= %s |\n",
+cat(sprintf("| Secondary DEG | padj < %s & \\|LFC\\| >= %s |\n",
             sec$padj    %||% "—", sec$abs_lfc    %||% "—"))
 cat(sprintf("| ORA min / max input genes | %s / %s |\n",
             ora_cfg$min_input_genes %||% "—", ora_cfg$max_input_genes %||% "—"))
@@ -280,9 +279,6 @@ cat(sprintf("| GSEA collections | %s |\n",
             paste(vapply(gsea_cfg$collections %||% list(),
                          function(c) c$label %||% c$id, character(1)),
                   collapse = ", ")))
-cat(sprintf("| TFEA (min_size / top_n) | %s / %s |\n",
-            tf_cfg$min_size %||% "—",
-            tf_cfg$top_n %||% "—"))
 cat(sprintf("| cMap (top_up / top_down) | %s / %s |\n",
             dr_cfg$top_up  %||% "—",
             dr_cfg$top_down %||% "—"))
@@ -437,6 +433,55 @@ if (is.na(nfcore_params_path) && is.na(nfcore_versions_path)) {
     cat(sprintf("**Software versions** (`%s`)\n\n", basename(nfcore_versions_path)))
     cat(knitr::kable(ver_tbl, row.names = FALSE), sep = "\n")
   }
+}
+```
+
+## Analysis software versions
+
+```{r audit-analysis-versions, results='asis'}
+enrichment_on <- isTRUE(cfg$enrichment$enabled)
+tfea_on       <- isTRUE(cfg$tfea$enabled)
+progeny_on    <- isTRUE(cfg$progeny$enabled)
+cmap_on       <- isTRUE(cfg$cmap$enabled)
+
+version_envs <- c(
+  "r-deseq2",
+  if (enrichment_on) "r-enrichment",
+  if (tfea_on || progeny_on) "py-decoupler"
+)
+version_tbl <- dplyr::bind_rows(lapply(version_envs, function(env) {
+  path <- rp("results", "versions", paste0(env, ".tsv"))
+  if (!file.exists(path)) return(NULL)
+  readr::read_tsv(path, col_types = "cc") |> dplyr::mutate(env = env, .before = 1)
+}))
+if (nrow(version_tbl) == 0) {
+  cat(as.character(no_results("Analysis tool versions not recorded.")))
+} else {
+  cat(knitr::kable(version_tbl, row.names = FALSE), sep = "\n")
+}
+cat("\n\n")
+
+# These have no release version: they are downloaded when the stage runs, so the
+# retrieval time (output mtime) is the only provenance available.
+retrieved_at <- function(stage, file) {
+  paths <- rp("results", stage, contrasts$contrast_id, file)
+  paths <- paths[file.exists(paths)]
+  if (length(paths) == 0) return(NA_character_)
+  format(min(file.mtime(paths)), "%Y-%m-%d %H:%M %Z")
+}
+ora_ids <- vapply(cfg$enrichment$ora$databases %||% list(), function(d) d$id, character(1))
+fetched <- data.frame(
+  resource = c("KEGG pathways (KEGG REST)", "CollecTRI regulons (OmniPath)",
+               "PROGENy model (OmniPath)", "L2S2 signature database"),
+  used     = c(enrichment_on && "KEGG" %in% ora_ids, tfea_on, progeny_on, cmap_on),
+  stage    = c("enrichment", "tfea", "progeny", "cmap"),
+  file     = c("ora_combined.csv", "tf_scores.tsv", "progeny_scores.tsv", "l2s2_hits.tsv")
+)
+fetched <- fetched[fetched$used, ]
+if (nrow(fetched) > 0) {
+  fetched$retrieved <- mapply(retrieved_at, fetched$stage, fetched$file, USE.NAMES = FALSE)
+  cat("**Resources fetched at run time**\n\n")
+  cat(knitr::kable(fetched[, c("resource", "retrieved")], row.names = FALSE), sep = "\n")
 }
 ```
 

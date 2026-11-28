@@ -149,7 +149,7 @@ docker image prune                                   # optional cleanup
 | **TFEA**                | decoupler + ULM + CollecTRI                                     | Top-30 TFs + full score table + per-target contributions to each score |
 | **Pathway activity**           | decoupler MLM + PROGENy                                         | Per-contrast pathway activity bar chart (input: DESeq2 Wald stat).     |
 | **cMap**         | L2S2 paired query on up / down DEG signatures.                  | Ranked perturbagens                                                    |
-| **Audit trail**                | Config snapshot, MD5, session info, nf-core `pipeline_info/`. | Reproducibility block                                                  |
+| **Audit trail**                | Config snapshot, MD5, analysis tool versions, session info, nf-core `pipeline_info/`. | Reproducibility block                                                  |
 
 ## Repository layout
 

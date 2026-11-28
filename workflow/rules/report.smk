@@ -15,6 +15,45 @@ rule cmap:
         "../scripts/l2s2_query.py"
 
 
+VERSIONED_PACKAGES = {
+    "r-deseq2": ["DESeq2", "apeglm"],
+    "r-enrichment": ["fgsea", "clusterProfiler", "msigdbr", "org.Hs.eg.db"],
+    "py-decoupler": ["decoupler"],
+}
+
+
+# Recorded from inside each analysis env: the report renders in the quarto env,
+# so its own sessionInfo() never sees these packages.
+rule versions_r:
+    output:
+        RESULTS / "versions" / "{env}.tsv",
+    wildcard_constraints:
+        env = "r-[a-z0-9-]+",
+    params:
+        packages = lambda wildcards: VERSIONED_PACKAGES[wildcards.env],
+    log:
+        "logs/versions/{env}.log",
+    conda:
+        "../envs/{env}.yaml"
+    script:
+        "../scripts/versions.R"
+
+
+rule versions_py:
+    output:
+        RESULTS / "versions" / "{env}.tsv",
+    wildcard_constraints:
+        env = "py-[a-z0-9-]+",
+    params:
+        packages = lambda wildcards: VERSIONED_PACKAGES[wildcards.env],
+    log:
+        "logs/versions/{env}.log",
+    conda:
+        "../envs/{env}.yaml"
+    script:
+        "../scripts/versions.py"
+
+
 rule render_report:
     input:
         qc_summary = RESULTS / "qc" / "qc_summary.tsv",
@@ -26,6 +65,7 @@ rule render_report:
         tf = TFEA_OUTPUTS,
         progeny = PROGENY_OUTPUTS,
         l2s2 = CMAP_OUTPUTS,
+        versions = VERSION_OUTPUTS,
         # Resolved against the workflow source (repo root native, /app in
         # Docker) rather than the Snakemake workdir (/project bind-mount in
         # Docker), so the baked template is found regardless of CWD.
