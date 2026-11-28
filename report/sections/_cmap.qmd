@@ -13,12 +13,8 @@ dr_child_template <- r"---(
 ## `r cid`
 
 ```{r dr-input-signature, results='asis'}
-if (is_html_report()) {
-  cat("\n\n<details>\n")
-  cat("<summary><strong>L2S2 input gene signatures</strong></summary>\n\n")
-} else {
-  cat("\n\n### L2S2 input gene signatures\n\n")
-}
+cat("\n\n<details>\n")
+cat("<summary><strong>L2S2 input gene signatures</strong></summary>\n\n")
 if (!isTRUE(cmap_enabled)) {
   cat(as.character(no_results("cMap / L2S2 stage disabled in config.yaml.")))
 } else if (is.null(de_tbl) || nrow(de_tbl) == 0) {
@@ -74,7 +70,7 @@ if (!isTRUE(cmap_enabled)) {
   }
   cat("\n\n")
 }
-if (is_html_report()) cat("\n</details>\n\n")
+cat("\n</details>\n\n")
 ```
 
 ### L2S2 hits

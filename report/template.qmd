@@ -13,17 +13,6 @@ format:
     include-after-body: assets/report-ui.html
     fig-align: center
     fig-responsive: true
-  pdf:
-    toc: true
-    toc-depth: 3
-    number-sections: false
-    fig-align: center
-    pdf-engine: xelatex
-    geometry:
-      - margin=0.65in
-    colorlinks: true
-    documentclass: article
-    papersize: letter
 knitr:
   opts_chunk:
     dev: "png"
@@ -124,40 +113,25 @@ fmt_num <- function(x, digits = 3) {
   formatC(x, format = "g", digits = digits)
 }
 
-is_html_report <- function() isTRUE(knitr::is_html_output())
-
 report_table <- function(data, rownames = FALSE, filter = "top",
                          extensions = NULL, options = list(),
                          caption = NULL, signif_cols = character(),
                          digits = 3) {
   data <- as.data.frame(data)
-  if (is_html_report()) {
-    dt_args <- list(
-      data = data,
-      rownames = rownames,
-      filter = filter,
-      caption = caption,
-      options = options
-    )
-    if (!is.null(extensions)) dt_args$extensions <- extensions
-    dt <- do.call(DT::datatable, dt_args)
-    if (length(signif_cols) > 0) {
-      dt <- DT::formatSignif(dt, columns = intersect(signif_cols, names(data)),
-                             digits = digits)
-    }
-    return(dt)
+  dt_args <- list(
+    data = data,
+    rownames = rownames,
+    filter = filter,
+    caption = caption,
+    options = options
+  )
+  if (!is.null(extensions)) dt_args$extensions <- extensions
+  dt <- do.call(DT::datatable, dt_args)
+  if (length(signif_cols) > 0) {
+    dt <- DT::formatSignif(dt, columns = intersect(signif_cols, names(data)),
+                           digits = digits)
   }
-
-  static <- data
-  for (col in intersect(signif_cols, names(static))) {
-    if (is.numeric(static[[col]])) static[[col]] <- signif(static[[col]], digits)
-  }
-  max_rows <- options$pageLength %||% min(25, nrow(static))
-  if (is.finite(max_rows) && nrow(static) > max_rows) {
-    static <- utils::head(static, max_rows)
-    caption <- paste(caption %||% "", sprintf("(showing first %d rows)", max_rows))
-  }
-  knitr::kable(static, caption = caption, booktabs = TRUE, longtable = TRUE)
+  dt
 }
 ```
 
@@ -208,13 +182,13 @@ cat("\n")
 ### Samples
 
 ```{r cover-samples}
-knitr::kable(samples, row.names = FALSE, booktabs = TRUE, longtable = TRUE)
+knitr::kable(samples, row.names = FALSE)
 ```
 
 ### Contrasts
 
 ```{r cover-contrasts}
-knitr::kable(contrasts, row.names = FALSE, booktabs = TRUE, longtable = TRUE)
+knitr::kable(contrasts, row.names = FALSE)
 ```
 
 # Analysis workflow
@@ -371,7 +345,7 @@ run_meta <- data.frame(
   stringsAsFactors = FALSE
 )
 
-knitr::kable(run_meta, row.names = FALSE, booktabs = TRUE, longtable = TRUE)
+knitr::kable(run_meta, row.names = FALSE)
 
 # nf-core/rnaseq provenance files (optional). Resolve the latest params_*.json
 # and the software-versions YAML so the upstream aligner/quantifier choice and
@@ -405,7 +379,7 @@ if (nzchar(nfcore_dir)) {
   )
 }
 
-knitr::kable(input_meta, row.names = FALSE, booktabs = TRUE, longtable = TRUE)
+knitr::kable(input_meta, row.names = FALSE)
 ```
 
 ## nf-core/rnaseq provenance
@@ -441,7 +415,7 @@ if (is.na(nfcore_params_path) && is.na(nfcore_versions_path)) {
       stringsAsFactors = FALSE
     )
     cat(sprintf("**Upstream pipeline parameters** (`%s`)\n\n", basename(nfcore_params_path)))
-    cat(knitr::kable(param_tbl, row.names = FALSE, booktabs = TRUE, longtable = TRUE), sep = "\n")
+    cat(knitr::kable(param_tbl, row.names = FALSE), sep = "\n")
     cat("\n\n")
   }
 
@@ -461,7 +435,7 @@ if (is.na(nfcore_params_path) && is.na(nfcore_versions_path)) {
     ver_tbl <- do.call(rbind, rows)
     rownames(ver_tbl) <- NULL
     cat(sprintf("**Software versions** (`%s`)\n\n", basename(nfcore_versions_path)))
-    cat(knitr::kable(ver_tbl, row.names = FALSE, booktabs = TRUE, longtable = TRUE), sep = "\n")
+    cat(knitr::kable(ver_tbl, row.names = FALSE), sep = "\n")
   }
 }
 ```

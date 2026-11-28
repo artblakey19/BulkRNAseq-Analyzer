@@ -36,12 +36,8 @@ if (is.null(pca_obj) || is.null(pca_obj$scores) || nrow(pca_obj$scores) == 0) {
                        size = 3, show.legend = FALSE) +
     ggplot2::labs(x = pc1_lbl, y = pc2_lbl, colour = "condition", shape = "batch") +
     ggplot2::theme_minimal(base_size = 12)
-  if (is_html_report()) {
-    fig <- plotly::ggplotly(p, tooltip = c("text", "colour", "shape"), height = 500)
-    plotly::layout(fig, margin = list(t = 30, b = 30, l = 40, r = 20))
-  } else {
-    p
-  }
+  fig <- plotly::ggplotly(p, tooltip = c("text", "colour", "shape"), height = 500)
+  plotly::layout(fig, margin = list(t = 30, b = 30, l = 40, r = 20))
 }
 ```
 

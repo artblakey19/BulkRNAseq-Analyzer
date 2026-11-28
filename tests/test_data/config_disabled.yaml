@@ -44,6 +44,3 @@ cmap:
   enabled: false
   top_up: 250
   top_down: 250
-
-report:
-  formats: ["html"]

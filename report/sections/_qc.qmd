@@ -78,8 +78,6 @@ if (is.null(qc) || nrow(qc) == 0) {
   }
   knitr::kable(qc_show,
                row.names = FALSE,
-               booktabs  = TRUE,
-               longtable = TRUE,
                caption   = "Per-sample QC metrics")
 }
 ```

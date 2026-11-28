@@ -59,9 +59,6 @@ SUPPORTED_CONFIG_SCHEMA: dict[str, Any] = {
         "top_up": None,
         "top_down": None,
     },
-    "report": {
-        "formats": None,
-    },
 }
 
 REQUIRED_SAMPLE_COLUMNS = ["sample", "condition", "replicate", "batch"]
@@ -201,7 +198,7 @@ def validate_config(
 
     _require_sections(
         config,
-        ["project", "input", "de", "enrichment", "tfea", "progeny", "cmap", "report"],
+        ["project", "input", "de", "enrichment", "tfea", "progeny", "cmap"],
         errors,
     )
     _check_unknown_keys(config, SUPPORTED_CONFIG_SCHEMA, tuple(), errors)
@@ -231,17 +228,8 @@ def validate_config(
     _require_keys(config, "tfea", ["enabled"], errors)
     _require_keys(config, "progeny", ["enabled"], errors)
     _require_keys(config, "cmap", ["enabled", "top_up", "top_down"], errors)
-    _require_keys(config, "report", ["formats"], errors)
     for section in ["enrichment", "tfea", "progeny", "cmap"]:
         _require_bool(config, section, "enabled", errors)
-
-    report_formats = config.get("report", {}).get("formats")
-    if not isinstance(report_formats, list) or not report_formats:
-        errors.append("report.formats must be a non-empty list.")
-    else:
-        bad_formats = [str(fmt) for fmt in report_formats if fmt not in {"html", "pdf"}]
-        if bad_formats:
-            errors.append(f"Unsupported report.formats values: {', '.join(bad_formats)}")
 
     if config.get("enrichment", {}).get("gsea", {}).get("ranking") not in {"stat", "signed_p"}:
         errors.append("enrichment.gsea.ranking must be 'stat' or 'signed_p'.")

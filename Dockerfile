@@ -59,7 +59,6 @@ RUN micromamba install -y -n base -c conda-forge -c bioconda \
         pyyaml=6 \
         jupyterlab \
         quarto \
-        texlive-core \
         r-base=4.3 \
         r-irkernel \
         r-rmarkdown \

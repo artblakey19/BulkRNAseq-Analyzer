@@ -31,9 +31,6 @@ rule render_report:
         template = str(Path(workflow.basedir).parent / "report" / "template.qmd"),
     output:
         html = RESULTS / "report" / "report.html",
-    params:
-        config_path = "config/config.yaml",
-        formats = config["report"]["formats"],
     log:
         "logs/report/render.log",
     conda:

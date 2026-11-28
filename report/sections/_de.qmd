@@ -78,14 +78,10 @@ if (is.null(de_tbl) || nrow(de_tbl) == 0) {
                   colour = "cutoff") +
     ggplot2::theme_minimal(base_size = 12)
 
-  if (is_html_report()) {
-    fig <- plotly::ggplotly(p, tooltip = "text", height = 550)
-    # Kill hover on the ns (static) trace — it is the first geom, trace index 0.
-    fig <- plotly::style(fig, hoverinfo = "skip", traces = 0)
-    plotly::layout(fig, margin = list(t = 30, b = 40, l = 50, r = 20))
-  } else {
-    p
-  }
+  fig <- plotly::ggplotly(p, tooltip = "text", height = 550)
+  # Kill hover on the ns (static) trace — it is the first geom, trace index 0.
+  fig <- plotly::style(fig, hoverinfo = "skip", traces = 0)
+  plotly::layout(fig, margin = list(t = 30, b = 40, l = 50, r = 20))
 }
 ```
 

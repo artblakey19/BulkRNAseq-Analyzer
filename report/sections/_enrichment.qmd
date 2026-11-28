@@ -50,7 +50,7 @@ if (!isTRUE(enrichment_enabled)) {
 } else {
   colls <- unique(as.character(gsea_all$collection))
   colls <- colls[!is.na(colls) & nzchar(colls)]
-  if (is_html_report() && length(colls) > 0) {
+  if (length(colls) > 0) {
     cat("\n\n::: {.panel-tabset}\n\n")
   }
   for (coll in colls) {
@@ -112,7 +112,7 @@ if (!isTRUE(enrichment_enabled)) {
     cat(knitr::knit_print(dt))
     cat("\n\n")
   }
-  if (is_html_report() && length(colls) > 0) {
+  if (length(colls) > 0) {
     cat("\n\n:::\n\n")
   }
 }
@@ -127,12 +127,8 @@ ora_input_genes <- safe_read(ora_input_path)
 ora_input_cutoff <- if (!is.null(ora_input_genes) && nrow(ora_input_genes) > 0)
                       unique(ora_input_genes$cutoff)[1] else NA_character_
 
-if (is_html_report()) {
-  cat("\n\n<details>\n")
-  cat("<summary><strong>ORA input gene list</strong></summary>\n\n")
-} else {
-  cat("\n\n#### ORA input gene list\n\n")
-}
+cat("\n\n<details>\n")
+cat("<summary><strong>ORA input gene list</strong></summary>\n\n")
 if (!isTRUE(enrichment_enabled)) {
   cat(as.character(no_results("GSEA / ORA stage disabled in config.yaml.")))
   cat("\n\n")
@@ -169,7 +165,7 @@ if (!isTRUE(enrichment_enabled)) {
   cat(knitr::knit_print(dt))
   cat("\n\n")
 }
-if (is_html_report()) cat("\n</details>\n\n")
+cat("\n</details>\n\n")
 
 cat("\n\n#### ORA enrichment results\n\n")
 ora_path <- file.path(project_root, "results", "enrichment", cid, "ora_combined.csv")
@@ -193,7 +189,7 @@ if (!isTRUE(enrichment_enabled)) {
   ora_dbs <- unique(as.character(ora$database))
   ora_dbs <- ora_dbs[!is.na(ora_dbs) & nzchar(ora_dbs)]
 
-  if (is_html_report() && length(ora_dbs) > 0) {
+  if (length(ora_dbs) > 0) {
     cat("\n\n::: {.panel-tabset}\n\n")
   }
 
@@ -269,7 +265,7 @@ if (!isTRUE(enrichment_enabled)) {
     cat("\n\n")
   }
 
-  if (is_html_report() && length(ora_dbs) > 0) {
+  if (length(ora_dbs) > 0) {
     cat("\n\n:::\n\n")
   }
 }
