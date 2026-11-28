@@ -29,10 +29,9 @@ file.copy(list.files(template_src_dir, full.names = TRUE, all.files = TRUE,
 template_abs <- normalizePath(file.path(stage_report, basename(template_src)),
                               winslash = "/", mustWork = TRUE)
 
-# Snakemake's `@config` is the merged configuration (base configfile + any
-# `--configfile` overrides + `--config` flags). Write it to a temp YAML so the
-# Quarto template sees the exact config that drove the run, regardless of
-# which `--configfile` was passed.
+# Snakemake's `@config` is the config that drove the run (`--configfile` or the
+# default config/config.yaml, plus `--config` flags). Write it out so the Quarto
+# template sees exactly that config.
 dir.create(dirname(html_out), showWarnings = FALSE, recursive = TRUE)
 merged_cfg_path <- file.path(dirname(html_out), "_merged_config.yaml")
 yaml::write_yaml(as.list(snakemake@config), merged_cfg_path)

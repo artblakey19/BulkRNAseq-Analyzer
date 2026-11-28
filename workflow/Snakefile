@@ -1,9 +1,10 @@
 import sys
 from pathlib import Path
 
-DEFAULT_CONFIG = Path("config/config.yaml")
-if DEFAULT_CONFIG.exists():
-    configfile: str(DEFAULT_CONFIG)
+# A CLI --configfile would otherwise be merged on top of the local config.yaml,
+# leaking keys from one project into another.
+if not workflow.overwrite_configfiles:
+    configfile: "config/config.yaml"
 
 
 sys.path.insert(0, str(Path(workflow.basedir) / "scripts"))
@@ -49,13 +50,13 @@ CMAP_OUTPUTS = (
            f=["l2s2_hits.tsv", "l2s2_input_genes.tsv"])
     if CMAP_ENABLED else []
 )
-REPORT_OUTPUTS = [RESULTS / "report" / "report.html"]
 VERSION_OUTPUTS = expand(
     RESULTS / "versions" / "{env}.tsv",
     env=["r-deseq2"]
     + (["r-enrichment"] if ENRICHMENT_ENABLED else [])
     + (["py-decoupler"] if TFEA_ENABLED or PROGENY_ENABLED else []),
 )
+REPORT_OUTPUTS = [RESULTS / "report" / "report.html"]
 
 ALL_INPUTS = [
     RESULTS / "qc" / "qc_summary.tsv",
