@@ -12,6 +12,9 @@ import yaml
 
 
 ID_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
+# DESeq2 passes coefficient names through make.names(), so a condition with "-"
+# or a space ("drug-A") yields "condition_drug.A_vs_..." and deseq2.R's coef lookup fails.
+CONDITION_RE = re.compile(r"^[A-Za-z0-9_.]+$")
 
 SUPPORTED_CONFIG_SCHEMA: dict[str, Any] = {
     "project": {
@@ -64,7 +67,6 @@ SUPPORTED_CONFIG_SCHEMA: dict[str, Any] = {
 REQUIRED_SAMPLE_COLUMNS = ["sample", "condition", "replicate", "batch"]
 REQUIRED_CONTRAST_COLUMNS = [
     "contrast_id",
-    "factor",
     "numerator",
     "denominator",
     "description",
@@ -163,27 +165,29 @@ def _check_duplicates(values: list[Any], label: str, errors: list[str]) -> None:
         errors.append(f"Duplicate {label}: {', '.join(dupes)}")
 
 
-def _read_counts_header(path: str | Path) -> list[str]:
-    counts_path = Path(path)
-    if not counts_path.exists():
-        raise ValueError(f"input.counts_tsv does not exist: {counts_path}")
-    with counts_path.open() as handle:
-        return handle.readline().rstrip("\n").split("\t")
+def _input_file(input_cfg: dict[str, Any], key: str) -> Path:
+    value = input_cfg.get(key) or ""
+    if not value:
+        raise ValueError(
+            f"input.{key} is empty. Generate the config with workflow/scripts/init_project.py."
+        )
+    path = Path(value)
+    if not path.is_file():
+        raise ValueError(f"input.{key} is not a file: {path}")
+    return path
+
+
+def read_counts_header(path: Path) -> list[str]:
+    with path.open() as handle:
+        return handle.readline().rstrip("\r\n").split("\t")
 
 
 def load_config_tables(config: dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFrame, list[str]]:
     """Load metadata files referenced by config for validation and Snakefile use."""
-    input_cfg = config.get("input", {})
-    samples_path = Path(input_cfg.get("samples_tsv", ""))
-    contrasts_path = Path(input_cfg.get("contrasts_tsv", ""))
-    if not samples_path.exists():
-        raise ValueError(f"input.samples_tsv does not exist: {samples_path}")
-    if not contrasts_path.exists():
-        raise ValueError(f"input.contrasts_tsv does not exist: {contrasts_path}")
-
-    samples = pd.read_csv(samples_path, sep="\t")
-    contrasts = pd.read_csv(contrasts_path, sep="\t")
-    counts_header = _read_counts_header(input_cfg.get("counts_tsv", ""))
+    input_cfg = config.get("input") or {}
+    samples = pd.read_csv(_input_file(input_cfg, "samples_tsv"), sep="\t")
+    contrasts = pd.read_csv(_input_file(input_cfg, "contrasts_tsv"), sep="\t")
+    counts_header = read_counts_header(_input_file(input_cfg, "counts_tsv"))
     return samples, contrasts, counts_header
 
 
@@ -270,6 +274,14 @@ def validate_config(
         empty_conditions = [v for v in conditions if pd.isna(v) or not _nonempty_str(str(v))]
         if empty_conditions:
             errors.append("samples.tsv condition values must be non-empty.")
+        bad_conditions = sorted(
+            {str(v) for v in conditions if not pd.isna(v) and not CONDITION_RE.fullmatch(str(v))}
+        )
+        if bad_conditions:
+            errors.append(
+                f"samples.tsv condition values must match {CONDITION_RE.pattern}; "
+                f"invalid values: {', '.join(bad_conditions)}"
+            )
 
     if "contrast_id" in contrasts.columns:
         contrast_ids = contrasts["contrast_id"].astype(str).tolist()
@@ -280,13 +292,8 @@ def validate_config(
         condition_set = set(samples["condition"].astype(str))
         for _, row in contrasts.iterrows():
             cid = str(row["contrast_id"])
-            factor = str(row["factor"])
             numerator = str(row["numerator"])
             denominator = str(row["denominator"])
-            if factor != "condition":
-                errors.append(
-                    f"contrast_id '{cid}' uses factor '{factor}', but only factor 'condition' is supported."
-                )
             if numerator not in condition_set:
                 errors.append(f"contrast_id '{cid}' numerator '{numerator}' not found in samples.condition.")
             if denominator not in condition_set:

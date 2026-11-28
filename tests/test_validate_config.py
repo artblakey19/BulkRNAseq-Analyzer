@@ -40,13 +40,21 @@ class ValidateConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate sample ids"):
             validate_config(cfg, samples, contrasts, counts_header)
 
-    def test_unsupported_contrast_factor_fails(self):
+    def test_condition_not_coefficient_safe_fails(self):
         cfg = load_fixture()
         samples, contrasts, counts_header = load_config_tables(cfg)
+        samples = copy.deepcopy(samples)
+        samples.loc[samples["condition"] == "Treatment", "condition"] = "drug-A"
         contrasts = copy.deepcopy(contrasts)
-        contrasts.loc[0, "factor"] = "batch"
-        with self.assertRaisesRegex(ValueError, "only factor 'condition' is supported"):
+        contrasts.loc[0, "numerator"] = "drug-A"
+        with self.assertRaisesRegex(ValueError, "condition values must match"):
             validate_config(cfg, samples, contrasts, counts_header)
+
+    def test_empty_input_path_fails(self):
+        cfg = load_fixture()
+        cfg["input"]["counts_tsv"] = ""
+        with self.assertRaisesRegex(ValueError, "input.counts_tsv is empty"):
+            load_config_tables(cfg)
 
     def test_invalid_contrast_id_fails(self):
         cfg = load_fixture()

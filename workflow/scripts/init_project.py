@@ -9,13 +9,21 @@ from __future__ import annotations
 import argparse
 import csv
 import os
+import re
 import sys
 from pathlib import Path
 from textwrap import dedent
 
+import pandas as pd
 import yaml
 
-from validate_config import SUPPORTED_CONFIG_SCHEMA
+from validate_config import (
+    CONDITION_RE,
+    ID_RE,
+    SUPPORTED_CONFIG_SCHEMA,
+    read_counts_header,
+    validate_config,
+)
 
 # PROJECT_ROOT env var lets the Docker wrapper point REPO_ROOT at the
 # bind-mounted /project instead of the baked-in /app, so relative counts
@@ -52,6 +60,14 @@ def prompt(message: str, default: str | None = None) -> str:
         if default is not None:
             return default
         print("  (required)")
+
+
+def prompt_matching(message: str, pattern: re.Pattern, default: str | None = None) -> str:
+    while True:
+        answer = prompt(message, default=default)
+        if pattern.fullmatch(answer):
+            return answer
+        print(f"  must match {pattern.pattern}")
 
 
 # Directories not worth scanning when auto-detecting inputs — pipeline
@@ -134,14 +150,6 @@ def prompt_choice(message: str, choices: list[str], default: str | None = None) 
         print(f"  pick one of: {choice_str}")
 
 
-def read_sample_names(counts_path: Path) -> list[str]:
-    with counts_path.open() as f:
-        header = f.readline().rstrip("\n").split("\t")
-    if len(header) < 3:
-        raise SystemExit(f"counts TSV header has <3 cols: {header}")
-    return header[2:]
-
-
 def load_existing_config(path: Path) -> dict:
     # Prefer the user's existing config (re-running init preserves prior values);
     # fall back to the committed template for a first-time run.
@@ -216,7 +224,7 @@ def collect_sample_table(sample_ids: list[str]) -> list[dict]:
     for sid in sample_ids:
         print(f"\n  [{sid}]")
         cond_default = prev_condition
-        condition = prompt("    condition", default=cond_default)
+        condition = prompt_matching("    condition", CONDITION_RE, default=cond_default)
         prev_condition = condition
         replicate_counter[condition] = replicate_counter.get(condition, 0) + 1
         replicate = prompt("    replicate", default=str(replicate_counter[condition]))
@@ -266,12 +274,11 @@ def collect_contrasts(conditions: list[str]) -> list[dict]:
             print("  numerator and denominator must differ")
             continue
         default_id = f"{numerator}_vs_{denominator}"
-        contrast_id = prompt("    contrast_id", default=default_id)
+        contrast_id = prompt_matching("    contrast_id", ID_RE, default=default_id)
         description = prompt("    description", default=f"{numerator} vs {denominator}")
         rows.append(
             {
                 "contrast_id": contrast_id,
-                "factor": "condition",
                 "numerator": numerator,
                 "denominator": denominator,
                 "description": description,
@@ -325,10 +332,12 @@ def main() -> int:
         if manual == "y":
             raw = prompt("Comma-separated sample names")
             sample_ids = [s.strip() for s in raw.split(",") if s.strip()]
+            counts_header = ["gene_id", "gene_name", *sample_ids]
         else:
             return 1
     else:
-        sample_ids = read_sample_names(counts_path)
+        counts_header = read_counts_header(counts_path)
+        sample_ids = counts_header[2:]
 
     sample_rows = collect_sample_table(sample_ids)
     contrast_rows = collect_contrasts([r["condition"] for r in sample_rows])
@@ -344,13 +353,23 @@ def main() -> int:
     write_tsv(
         args.contrasts,
         contrast_rows,
-        ["contrast_id", "factor", "numerator", "denominator", "description"],
+        ["contrast_id", "numerator", "denominator", "description"],
     )
 
-    print("\nDone.")
-    print(f"  {args.config.relative_to(REPO_ROOT)}")
-    print(f"  {args.samples.relative_to(REPO_ROOT)}")
-    print(f"  {args.contrasts.relative_to(REPO_ROOT)}")
+    print("\nWrote:")
+    for path in (args.config, args.samples, args.contrasts):
+        print(f"  {path}")
+
+    # Same check the Snakefile runs, so problems surface now rather than at the
+    # first pipeline run.
+    try:
+        validate_config(
+            existing, pd.DataFrame(sample_rows), pd.DataFrame(contrast_rows), counts_header
+        )
+    except ValueError as exc:
+        print(f"\n{exc}")
+        return 1
+    print("Configuration validation passed.")
     return 0
 
 
