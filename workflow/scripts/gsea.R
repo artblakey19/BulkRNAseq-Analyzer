@@ -16,6 +16,7 @@ colls <- snakemake@params[["collections"]]
 # --- Input / Output -------------------------------------------------------
 de_path <- snakemake@input[["de"]]
 table_out <- snakemake@output[["table"]]
+ranks_out <- snakemake@output[["ranks"]]
 
 de_res <- read.csv(de_path, header = TRUE, stringsAsFactors = FALSE)
 gene_sets <- readRDS(snakemake@input[["gene_sets"]])
@@ -61,3 +62,5 @@ combined_df <- combined_df[, intersect(col_order, colnames(combined_df))]
 
 dir.create(dirname(table_out), showWarnings = FALSE, recursive = TRUE)
 write.csv(combined_df, table_out, row.names = FALSE)
+# The notebook's enrichment plot needs the exact ranked list fgsea scored.
+write.table(ranks_df, ranks_out, sep = "\t", quote = FALSE, row.names = FALSE)

@@ -25,6 +25,7 @@ rule gsea:
         gene_sets = MSIGDB_GENE_SETS,
     output:
         table = RESULTS / "enrichment" / "{contrast}" / "gsea_combined.csv",
+        ranks = RESULTS / "enrichment" / "{contrast}" / "gsea_ranks.tsv",
     params:
         collections = GSEA_COLLECTION_IDS,
         ranking = config["enrichment"]["gsea"]["ranking"],
