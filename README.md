@@ -38,7 +38,8 @@ python3 -m venv .venv
 .venv/bin/pip install snakemake pandas
 
 # 2. Generate config
-#    Prompts for the two input paths above + sample / contrast definitions.
+#    Detects the inputs above; you name each condition and pick its samples
+#    by number (e.g. 1-3), choose contrasts, and review before anything is written.
 #    Writes config/config.yaml, config/samples.tsv, config/contrasts.tsv.
 .venv/bin/python workflow/scripts/init_project.py
 

@@ -38,7 +38,8 @@ python3 -m venv .venv
 .venv/bin/pip install snakemake pandas
 
 # 2. config 생성
-#    위 두 입력 파일 경로와 샘플·contrast 정보를 프롬프트로 입력.
+#    위 입력 파일을 자동 탐지. condition 이름을 정하고 샘플을 번호(예: 1-3)로 지정,
+#    contrast를 고른 뒤 전체를 확인받고 생성.
 #    config/config.yaml, config/samples.tsv, config/contrasts.tsv 생성.
 .venv/bin/python workflow/scripts/init_project.py
 
