@@ -4,11 +4,9 @@ Both scripts:
 - write logs through the same per-contrast log sink
 - collapse a DESeq2 results CSV into a 1xN "condition" matrix on `stat`
 - BH-adjust p-values
-- unpack decoupler.mt.* outputs that may be either a (estimate, pvalue) tuple
-  (decoupler-py <2 and current 2.x) or a single DataFrame (some 2.x builds)
 
 Centralizing here so the two scripts cannot drift in subtle ways
-(filtering rules, NaN handling, log formatting, decoupler version handling).
+(filtering rules, NaN handling, log formatting).
 """
 from __future__ import annotations
 
@@ -135,14 +133,3 @@ def ulm_contribution_table(
             )
         )
     return pd.concat(frames, ignore_index=True)
-
-
-def unpack_decoupler_result(result):
-    """decoupler.mt.* may return (estimate, pvalue) tuple or a single DataFrame."""
-    if isinstance(result, tuple):
-        est_df = result[0]
-        pval_df = result[1] if len(result) > 1 else None
-    else:
-        est_df = result
-        pval_df = None
-    return est_df, pval_df

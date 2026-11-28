@@ -9,15 +9,12 @@ single decoupler call on per-contrast statistics rather than per-sample VST.
 """
 from pathlib import Path
 
-import numpy as np
-
 import decoupler as dc
 
 from _decoupler_common import (
     bh_adjust,
     load_de_stat_matrix,
     setup_logger,
-    unpack_decoupler_result,
 )
 
 snake = snakemake  # noqa: F821  (injected by snakemake script: directive)
@@ -35,8 +32,7 @@ net = dc.op.progeny(organism="human")
 logger.info("progeny network: %d pathways, %d interactions",
             net["source"].nunique(), len(net))
 
-result = dc.mt.mlm(data=mat, net=net)
-est_df, pval_df = unpack_decoupler_result(result)
+est_df, pval_df = dc.mt.mlm(data=mat, net=net)
 
 scores = (
     est_df.iloc[0]
@@ -44,10 +40,7 @@ scores = (
     .rename_axis("pathway")
     .reset_index()
 )
-if pval_df is not None and not pval_df.empty:
-    scores["p_value"] = pval_df.iloc[0].reindex(scores["pathway"]).to_numpy()
-else:
-    scores["p_value"] = np.nan
+scores["p_value"] = pval_df.iloc[0].reindex(scores["pathway"]).to_numpy()
 scores["padj"] = bh_adjust(scores["p_value"])
 
 scores = (

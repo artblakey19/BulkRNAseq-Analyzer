@@ -10,8 +10,6 @@ single decoupler call on per-contrast statistics rather than per-sample VST.
 """
 from pathlib import Path
 
-import numpy as np
-
 import decoupler as dc
 
 from _decoupler_common import (
@@ -19,7 +17,6 @@ from _decoupler_common import (
     load_de_stat_matrix,
     setup_logger,
     ulm_contribution_table,
-    unpack_decoupler_result,
 )
 
 snake = snakemake  # noqa: F821  (injected by snakemake script: directive)
@@ -39,8 +36,7 @@ net = dc.op.collectri(organism="human")
 logger.info("collectri network: %d TFs, %d interactions",
             net["source"].nunique(), len(net))
 
-result = dc.mt.ulm(data=mat, net=net)
-est_df, pval_df = unpack_decoupler_result(result)
+est_df, pval_df = dc.mt.ulm(data=mat, net=net)
 
 scores = (
     est_df.iloc[0]
@@ -48,10 +44,7 @@ scores = (
     .rename_axis("source")
     .reset_index()
 )
-if pval_df is not None and not pval_df.empty:
-    scores["p_value"] = pval_df.iloc[0].reindex(scores["source"]).to_numpy()
-else:
-    scores["p_value"] = np.nan
+scores["p_value"] = pval_df.iloc[0].reindex(scores["source"]).to_numpy()
 scores["padj"] = bh_adjust(scores["p_value"])
 
 # Ordering follows the decoupleR R vignette: padj asc, abs(score) desc, source asc.

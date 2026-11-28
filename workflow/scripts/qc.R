@@ -32,12 +32,6 @@ samples <- read_tsv(samples_path, show_col_types = FALSE)
 
 counts <- read_tsv(counts_path, show_col_types = FALSE)
 
-missing_counts <- setdiff(samples$sample, names(counts))
-if (length(missing_counts) > 0) {
-  stop(sprintf("samples.tsv has samples not present as columns in counts: %s",
-               paste(missing_counts, collapse = ", ")))
-}
-
 assigned_tbl <- tibble(
   sample = samples$sample,
   assigned_reads = vapply(
