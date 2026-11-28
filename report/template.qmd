@@ -316,7 +316,7 @@ file_meta <- function(label, path) {
 
 # Pipeline version comes from the release git tag (the VERSION file was
 # retired). Docker bakes it at build time into BULK_RNASEQ_VERSION (set from
-# the tag in docker.yml); native/Colab clones fall back to `git describe`
+# the tag in docker.yml); native clones fall back to `git describe`
 # against the project tree.
 pipeline_version <- local({
   env_ver <- Sys.getenv("BULK_RNASEQ_VERSION", unset = "")
