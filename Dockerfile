@@ -48,18 +48,20 @@ USER $MAMBA_USER
 
 # Base env contains the full Docker runtime: pipeline driver, Python rule
 # dependencies, Quarto report stack, JupyterLab, and R/Bioconductor packages.
+# Packages that determine analysis results are pinned to the versions in
+# workflow/envs/*.linux-64.pin.txt so Docker and --use-conda runs agree.
 RUN micromamba install -y -n base -c conda-forge -c bioconda \
         python=3.11 \
         snakemake=9 \
         pandas=2 \
         numpy \
         anndata \
-        decoupler-py>=2 \
+        decoupler-py=2.1.6 \
         requests \
         pyyaml=6 \
         jupyterlab \
-        quarto \
-        r-base=4.3 \
+        quarto=1.11.9 \
+        r-base=4.3.3 \
         r-irkernel \
         r-rmarkdown \
         r-knitr \
@@ -76,14 +78,14 @@ RUN micromamba install -y -n base -c conda-forge -c bioconda \
         r-yaml \
         r-jsonlite \
         r-readr \
-        r-msigdbr \
+        r-msigdbr=25.1.1 \
         r-data.table \
-        bioconductor-deseq2 \
-        bioconductor-apeglm \
+        bioconductor-deseq2=1.42.0 \
+        bioconductor-apeglm=1.24.0 \
         bioconductor-summarizedexperiment \
-        bioconductor-fgsea \
-        bioconductor-clusterprofiler \
-        bioconductor-org.hs.eg.db \
+        bioconductor-fgsea=1.28.0 \
+        bioconductor-clusterprofiler=4.10.0 \
+        bioconductor-org.hs.eg.db=3.18.0 \
  && micromamba clean --all --yes
 
 # Bake the pipeline source into the image. Config and data stay on the host
