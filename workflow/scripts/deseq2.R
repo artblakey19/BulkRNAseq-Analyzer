@@ -12,8 +12,6 @@ suppressPackageStartupMessages({
   library(apeglm)
 })
 
-set.seed(42)
-
 # --- Inputs / outputs / params --------------------------------------------
 counts_path <- snakemake@input[["counts"]]
 samples_path <- snakemake@input[["samples"]]
@@ -104,25 +102,20 @@ dds <- dds[keep, ]
 # --- Fit + shrink ---------------------------------------------------------
 dds <- DESeq(dds)
 
-# Check coefficient name(from contrasts.tsv) exists in dds(from samples.tsv)
-# Manual editing of coefficient names in contrasts.tsv can cause this error.
 coef_name <- paste0("condition_", numerator, "_vs_", denominator)
-res_names <- resultsNames(dds)
-if (!(coef_name %in% res_names)) {
-  stop(sprintf(
-    "Expected coefficient '%s' not in resultsNames(dds): [%s]",
-    coef_name, paste(res_names, collapse = ", ")
-  ))
-}
+
+# alpha tunes independent filtering to the padj cutoff the DEG calls use
+# (DESeq2 vignette, "Independent filtering of results"); lfcShrink keeps this padj.
+res <- results(dds, name = coef_name, alpha = primary$padj)
 
 # lfcShrink() shrinks the log2 fold changes to reduce the effect of noise
 # in genes with low expression levels.
-res_shrunk <- lfcShrink(dds, coef = coef_name, type = "apeglm")
+res_shrunk <- lfcShrink(dds, coef = coef_name, type = "apeglm", res = res)
 
 # apeglm does not return a `stat` column.
 # Attach the unshrunk Wald statistic from results() manually.
 # Wald stat is used for GSEA and TFEA.
-res_shrunk$stat <- results(dds, name = coef_name)$stat
+res_shrunk$stat <- res$stat
 
 out_df <- as.data.frame(res_shrunk)
 out_df <- data.frame(
