@@ -45,7 +45,8 @@ PROGENY_OUTPUTS = (
     if PROGENY_ENABLED else []
 )
 CMAP_OUTPUTS = (
-    expand(RESULTS / "cmap" / "{contrast}" / "l2s2_hits.tsv", contrast=CONTRAST_IDS)
+    expand(RESULTS / "cmap" / "{contrast}" / "{f}", contrast=CONTRAST_IDS,
+           f=["l2s2_hits.tsv", "l2s2_input_genes.tsv"])
     if CMAP_ENABLED else []
 )
 REPORT_OUTPUTS = [RESULTS / "report" / "report.html"]

@@ -2,7 +2,8 @@
 L2S2 connectivity query
 
 Extracts up/down gene signatures from a DESeq2 results CSV (top-N selected
-by |wald stat| within each LFC sign) and queries the L2S2 paired-enrichment
+by |wald stat| within each LFC sign), writes them to l2s2_input_genes.tsv so
+the report shows exactly what was queried, and queries the L2S2 paired-enrichment
 GraphQL API. Per-drug MoA is fetched in a follow-up batched fdaCount lookup
 (L2S2 returns drug names only in pairedEnrich; MoA lives on the FdaCount
 type and the web UI joins them client-side). On any transient error
@@ -27,6 +28,7 @@ import requests
 
 
 OUTPUT_COLUMNS = ["rank", "perturbagen", "moa", "score", "pvalue", "fdr"]
+INPUT_COLUMNS = ["direction", "input_rank", "gene_id", "gene_name", "log2FoldChange", "stat", "padj"]
 
 ENDPOINT = "https://l2s2.maayanlab.cloud/graphql"
 
@@ -65,16 +67,16 @@ def _setup_logger(log_path: str) -> logging.Logger:
     return logger
 
 
-def _write_empty(out_path: Path) -> None:
+def _write_empty(out_path: Path, columns: list[str]) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with out_path.open("w", newline="") as fh:
         writer = csv.writer(fh, delimiter="\t")
-        writer.writerow(OUTPUT_COLUMNS)
+        writer.writerow(columns)
 
 
 def build_signature(
     de_csv: str, top_up: int, top_down: int, logger: logging.Logger
-) -> tuple[list[str], list[str]]:
+) -> pd.DataFrame:
     df = pd.read_csv(de_csv)
     required = {"gene_name", "log2FoldChange", "stat"}
     missing = required - set(df.columns)
@@ -84,12 +86,20 @@ def build_signature(
     df = df.dropna(subset=["gene_name", "log2FoldChange", "stat"])
     df = df[df["gene_name"].astype(str).str.len() > 0]
 
-    up_df = df.loc[df["log2FoldChange"] > 0].nlargest(top_up, columns="stat")
-    down_df = df.loc[df["log2FoldChange"] < 0].nsmallest(top_down, columns="stat")
-    up = up_df["gene_name"].astype(str).drop_duplicates().tolist()
-    down = down_df["gene_name"].astype(str).drop_duplicates().tolist()
-    logger.info("signature built: up=%d down=%d (from %s)", len(up), len(down), de_csv)
-    return up, down
+    up = df.loc[df["log2FoldChange"] > 0].nlargest(top_up, columns="stat")
+    down = df.loc[df["log2FoldChange"] < 0].nsmallest(top_down, columns="stat")
+    signature = pd.concat(
+        [
+            up.drop_duplicates("gene_name").assign(direction="up"),
+            down.drop_duplicates("gene_name").assign(direction="down"),
+        ]
+    )
+    signature["input_rank"] = signature.groupby("direction").cumcount() + 1
+    logger.info(
+        "signature built: up=%d down=%d (from %s)",
+        (signature["direction"] == "up").sum(), (signature["direction"] == "down").sum(), de_csv,
+    )
+    return signature[INPUT_COLUMNS]
 
 
 def post_with_retry(
@@ -216,29 +226,35 @@ def write_tsv(out_path: Path, rows: list[dict[str, Any]]) -> None:
 
 snake = snakemake  # noqa: F821  (injected by snakemake script: directive)
 
-log_path = snake.log[0] if snake.log else "logs/l2s2_query.log"
-logger = _setup_logger(log_path)
+logger = _setup_logger(snake.log[0])
 
 de_csv = snake.input["de"]
 out_path = Path(snake.output["hits"])
+input_genes_path = Path(snake.output["input_genes"])
 top_up = int(snake.params["top_up"])
 top_down = int(snake.params["top_down"])
 
 logger.info("L2S2 endpoint: %s", ENDPOINT)
 
 try:
-    genes_up, genes_down = build_signature(de_csv, top_up, top_down, logger)
+    signature = build_signature(de_csv, top_up, top_down, logger)
 except Exception as exc:
     logger.error("failed to build signature: %s", exc)
-    _write_empty(out_path)
+    _write_empty(out_path, OUTPUT_COLUMNS)
+    _write_empty(input_genes_path, INPUT_COLUMNS)
     sys.exit(0)
+
+input_genes_path.parent.mkdir(parents=True, exist_ok=True)
+signature.to_csv(input_genes_path, sep="\t", index=False, float_format="%.6g")
+genes_up = signature.loc[signature["direction"] == "up", "gene_name"].astype(str).tolist()
+genes_down = signature.loc[signature["direction"] == "down", "gene_name"].astype(str).tolist()
 
 if not genes_up or not genes_down:
     logger.error(
         "signature incomplete (up=%d down=%d); paired enrichment needs both — writing empty TSV",
         len(genes_up), len(genes_down),
     )
-    _write_empty(out_path)
+    _write_empty(out_path, OUTPUT_COLUMNS)
     sys.exit(0)
 
 payload = {
@@ -251,7 +267,7 @@ try:
     rows = parse_results(response, logger)
 except Exception as exc:
     logger.error("L2S2 query failed, writing empty TSV: %s", exc)
-    _write_empty(out_path)
+    _write_empty(out_path, OUTPUT_COLUMNS)
     sys.exit(0)
 
 drugs = sorted({r["perturbagen"] for r in rows if r["perturbagen"]})

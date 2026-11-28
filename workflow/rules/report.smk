@@ -3,6 +3,7 @@ rule cmap:
         de = RESULTS / "de" / "{contrast}" / "deseq2_results.csv",
     output:
         hits = RESULTS / "cmap" / "{contrast}" / "l2s2_hits.tsv",
+        input_genes = RESULTS / "cmap" / "{contrast}" / "l2s2_input_genes.tsv",
     params:
         top_up = config["cmap"]["top_up"],
         top_down = config["cmap"]["top_down"],

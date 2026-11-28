@@ -15,59 +15,34 @@ dr_child_template <- r"---(
 ```{r dr-input-signature, results='asis'}
 cat("\n\n<details>\n")
 cat("<summary><strong>L2S2 input gene signatures</strong></summary>\n\n")
+sig_tbl <- safe_read(file.path(project_root, "results", "cmap", cid, "l2s2_input_genes.tsv"), sep = "\t")
 if (!isTRUE(cmap_enabled)) {
   cat(as.character(no_results("cMap / L2S2 stage disabled in config.yaml.")))
-} else if (is.null(de_tbl) || nrow(de_tbl) == 0) {
-  cat(as.character(no_results("DE results unavailable; L2S2 input signature cannot be reconstructed.")))
+} else if (is.null(sig_tbl) || nrow(sig_tbl) == 0) {
+  cat(as.character(no_results("No L2S2 input signature was built (see log).")))
 } else {
-  df <- de_tbl |>
-    dplyr::filter(!is.na(gene_name), !is.na(log2FoldChange), !is.na(padj), nzchar(as.character(gene_name))) |>
-    dplyr::arrange(padj)
-
-  up_tbl <- df |>
-    dplyr::filter(log2FoldChange > 0) |>
-    dplyr::distinct(gene_name, .keep_all = TRUE) |>
-    dplyr::slice_head(n = top_up) |>
-    dplyr::mutate(direction = "up", input_rank = dplyr::row_number())
-
-  down_tbl <- df |>
-    dplyr::filter(log2FoldChange < 0) |>
-    dplyr::distinct(gene_name, .keep_all = TRUE) |>
-    dplyr::slice_head(n = top_down) |>
-    dplyr::mutate(direction = "down", input_rank = dplyr::row_number())
-
-  sig_tbl <- dplyr::bind_rows(up_tbl, down_tbl) |>
-    dplyr::select(dplyr::any_of(c(
-      "direction", "input_rank", "gene_id", "gene_name",
-      "log2FoldChange", "pvalue", "padj"
-    )))
-
-  if (nrow(sig_tbl) == 0) {
-    cat(as.character(no_results("No L2S2 input genes selected from DE results.")))
-  } else {
-    sig_counts <- table(factor(sig_tbl$direction, levels = c("up", "down")))
-    dt <- report_table(
-      sig_tbl,
-      rownames = FALSE,
-      filter = "top",
-      caption = sprintf(
-        "L2S2 input signature: %d up / %d down genes ranked by padj",
-        as.integer(sig_counts[["up"]]),
-        as.integer(sig_counts[["down"]])
-      ),
-      extensions = "Buttons",
-      options = list(
-        pageLength = 25,
-        lengthMenu = c(25, 50, 100, 250, 500),
-        scrollX = TRUE,
-        dom = "Blfrtip",
-        buttons = c("csv", "copy")
-      ),
-      signif_cols = intersect(c("log2FoldChange", "pvalue", "padj"), names(sig_tbl)),
-      digits = 3
-    )
-    cat(knitr::knit_print(dt))
-  }
+  sig_counts <- table(factor(sig_tbl$direction, levels = c("up", "down")))
+  dt <- report_table(
+    sig_tbl,
+    rownames = FALSE,
+    filter = "top",
+    caption = sprintf(
+      "L2S2 input signature: %d up / %d down genes ranked by Wald stat",
+      as.integer(sig_counts[["up"]]),
+      as.integer(sig_counts[["down"]])
+    ),
+    extensions = "Buttons",
+    options = list(
+      pageLength = 25,
+      lengthMenu = c(25, 50, 100, 250, 500),
+      scrollX = TRUE,
+      dom = "Blfrtip",
+      buttons = c("csv", "copy")
+    ),
+    signif_cols = c("log2FoldChange", "stat", "padj"),
+    digits = 3
+  )
+  cat(knitr::knit_print(dt))
   cat("\n\n")
 }
 cat("\n</details>\n\n")
@@ -143,17 +118,12 @@ if (nrow(contrasts) == 0) {
 cmap_enabled <- isTRUE(cfg$cmap$enabled %||% TRUE)
 
 for (cid in contrasts$contrast_id) {
-  de_tbl <- safe_read(file.path(project_root, "results", "de", cid, "deseq2_results.csv"))
-  
   env <- new.env(parent = globalenv())
   env$cid          <- cid
   env$project_root <- project_root
   env$safe_read    <- safe_read
   env$no_results   <- no_results
-  env$de_tbl       <- de_tbl
   env$cmap_enabled <- cmap_enabled
-  env$top_up       <- cfg$cmap$top_up %||% 250
-  env$top_down     <- cfg$cmap$top_down %||% 250
   env$`%||%`       <- `%||%`
 
   out <- knitr::knit_child(
