@@ -21,8 +21,7 @@ rule exploratory:
     output:
         dds = RESULTS / "exploratory" / "dds_vst.rds",
         pca = RESULTS / "exploratory" / "pca.rds",
-        cor = RESULTS / "exploratory" / "sample_correlation.rds",
-        vst_matrix = RESULTS / "exploratory" / "vst_matrix.tsv",
+        dist = RESULTS / "exploratory" / "sample_distance.rds",
     log:
         "logs/exploratory/exploratory.log",
     conda:

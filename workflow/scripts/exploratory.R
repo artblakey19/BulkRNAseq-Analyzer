@@ -43,8 +43,6 @@ dds <- DESeqDataSetFromMatrix(
   # requires it, so just add a placeholder.
   design = ~condition
 )
-# Add gene_name(gene symbol) to rowData.
-rowData(dds)$gene_name <- counts_raw$gene_name
 
 # DESeq2 uses raw count data for differential expression estimation.
 # Variance stabilizing transformation is only for visualization.
@@ -102,20 +100,7 @@ dist_out <- list(
 
 saveRDS(vst_obj, snakemake@output[["dds"]])
 saveRDS(pca_out, snakemake@output[["pca"]])
-saveRDS(dist_out, snakemake@output[["cor"]])
-
-# Save VST matrix as .tsv
-vst_df <- data.frame(
-  gene_id = rownames(vst_mat),
-  gene_name = rowData(vst_obj)$gene_name,
-  vst_mat,
-  check.names = FALSE,
-  stringsAsFactors = FALSE
-)
-write.table(vst_df,
-  file = snakemake@output[["vst_matrix"]], sep = "\t",
-  quote = FALSE, row.names = FALSE, na = "NA"
-)
+saveRDS(dist_out, snakemake@output[["dist"]])
 
 message(sprintf(
   "exploratory.R done: samples=%d genes=%d top_genes=%d",

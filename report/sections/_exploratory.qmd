@@ -12,10 +12,10 @@ VST 정규화 카운트(blind = TRUE). PCA는 variable 상위 500개 유전자�
 
 ```{r expl-load}
 pca_path <- rp("results", "exploratory", "pca.rds")
-cor_path <- rp("results", "exploratory", "sample_correlation.rds")
+dist_path <- rp("results", "exploratory", "sample_distance.rds")
 
-pca_obj <- if (file.exists(pca_path)) readRDS(pca_path) else NULL
-cor_obj <- if (file.exists(cor_path)) readRDS(cor_path) else NULL
+pca_obj  <- if (file.exists(pca_path)) readRDS(pca_path) else NULL
+dist_obj <- if (file.exists(dist_path)) readRDS(dist_path) else NULL
 ```
 
 ## PCA
@@ -65,11 +65,11 @@ if (is.null(pca_obj) || is.null(pca_obj$var_explained) || length(pca_obj$var_exp
 ## Sample distance
 
 ```{r expl-distheat, fig.width=7.5, fig.height=6.5}
-if (is.null(cor_obj) || is.null(cor_obj$dist)) {
+if (is.null(dist_obj) || is.null(dist_obj$dist)) {
   no_results("Sample distance matrix not available.")
 } else {
-  M <- cor_obj$dist
-  ord <- if (!is.null(cor_obj$hclust)) cor_obj$hclust$order else seq_len(nrow(M))
+  M <- dist_obj$dist
+  ord <- if (!is.null(dist_obj$hclust)) dist_obj$hclust$order else seq_len(nrow(M))
   M <- M[ord, ord, drop = FALSE]
   df <- as.data.frame(as.table(M))
   names(df) <- c("sample_x", "sample_y", "distance")
@@ -94,10 +94,10 @@ if (is.null(cor_obj) || is.null(cor_obj$dist)) {
 ## Hierarchical clustering (Euclidean, complete linkage)
 
 ```{r expl-dendro, fig.width=8, fig.height=4.5}
-if (is.null(cor_obj) || is.null(cor_obj$hclust)) {
+if (is.null(dist_obj) || is.null(dist_obj$hclust)) {
   no_results("Clustering dendrogram not available.")
 } else {
-  hc <- cor_obj$hclust
+  hc <- dist_obj$hclust
   op <- graphics::par(mar = c(6, 1, 1, 1))
   plot(hc, main = "", xlab = "", sub = "", ylab = "", yaxt = "n", hang = -1)
   graphics::par(op)
