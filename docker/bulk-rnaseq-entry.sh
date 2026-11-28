@@ -24,7 +24,6 @@ case "${1:-}" in
         exec micromamba run -n base jupyter lab \
             --ip=0.0.0.0 --port=8888 --no-browser \
             --ServerApp.root_dir=/project \
-            --ServerApp.allow_origin='*' \
             "$@"
         ;;
     *)
