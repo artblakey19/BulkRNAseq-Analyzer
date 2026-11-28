@@ -104,9 +104,7 @@ dds <- DESeq(dds)
 
 coef_name <- paste0("condition_", numerator, "_vs_", denominator)
 
-# alpha tunes independent filtering to the padj cutoff the DEG calls use
-# (DESeq2 vignette, "Independent filtering of results"); lfcShrink keeps this padj.
-res <- results(dds, name = coef_name, alpha = primary$padj)
+res <- results(dds, name = coef_name, alpha = 0.1)  # DESeq2 default
 
 # lfcShrink() shrinks the log2 fold changes to reduce the effect of noise
 # in genes with low expression levels.
