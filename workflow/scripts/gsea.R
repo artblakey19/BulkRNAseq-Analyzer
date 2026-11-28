@@ -5,7 +5,6 @@ sink(log_con, type = "output")
 suppressPackageStartupMessages({
   library(dplyr)
   library(fgsea)
-  library(msigdbr)
 })
 
 set.seed(42)
@@ -19,6 +18,7 @@ de_path <- snakemake@input[["de"]]
 table_out <- snakemake@output[["table"]]
 
 de_res <- read.csv(de_path, header = TRUE, stringsAsFactors = FALSE)
+gene_sets <- readRDS(snakemake@input[["gene_sets"]])
 
 # Calculate gene ranks
 if (ranking == "stat") {
@@ -38,13 +38,8 @@ if (ranking == "stat") {
 ranks <- setNames(ranks_df$metric, ranks_df$gene_id)
 
 # --- MSigDB Data Prep & GSEA ----------------------------------------------
-get_pathways <- function(coll_str) {
-  parts <- strsplit(coll_str, ":", fixed = TRUE)[[1]]
-  m <- msigdbr(
-    species = "Homo sapiens",
-    collection = parts[1],
-    subcollection = if (length(parts) > 1) paste(parts[-1], collapse = ":") else NULL
-  )
+get_pathways <- function(coll) {
+  m <- gene_sets[gene_sets$collection == coll, ]
   split(m$ensembl_gene, m$gs_name)
 }
 

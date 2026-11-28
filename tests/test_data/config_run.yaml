@@ -1,5 +1,5 @@
-# Executed end-to-end in CI. Stages that query remote services at run time
-# (KEGG REST, OmniPath via decoupler, L2S2) stay off so the job is network-stable.
+# Executed end-to-end in CI. The only download is MSigDB (msigdb rule, once per
+# run); stages that query other remote services (KEGG REST, OmniPath, L2S2) stay off.
 project:
   name: "test-fixture-run"
   analyst: "ci"

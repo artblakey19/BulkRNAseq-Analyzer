@@ -1,7 +1,8 @@
 name: Smoke test
 
 # Sanity checks on the fixture under tests/test_data: unit tests, lint, DAG
-# dry-runs for every stage toggle, and a real run of the network-free stages.
+# dry-runs for every stage toggle, and a real run of the stages that don't call
+# remote services (MSigDB is downloaded once by the msigdb rule).
 
 on:
   push:
@@ -72,8 +73,8 @@ jobs:
             --printshellcmds
 
   run:
-    # Executes the network-free stages (QC, exploratory, DESeq2, GSEA/ORA on
-    # MSigDB, versions, report) on the fixture with the pinned conda envs.
+    # Executes QC, exploratory, DESeq2, GSEA/ORA on MSigDB, versions and the
+    # report on the fixture with the pinned conda envs.
     runs-on: ubuntu-latest
     defaults:
       run:

@@ -4,7 +4,6 @@ sink(log_con, type = "output")
 
 suppressPackageStartupMessages({
   library(clusterProfiler)
-  library(msigdbr)
   library(org.Hs.eg.db)
   library(dplyr)
 })
@@ -19,6 +18,7 @@ secondary <- snakemake@params[["secondary"]]
 min_genes <- snakemake@params[["min_input_genes"]]
 max_genes <- snakemake@params[["max_input_genes"]]
 databases <- snakemake@params[["databases"]]
+msigdb_sets <- readRDS(snakemake@input[["gene_sets"]])
 
 result_cols <- c(
   "database", "direction", "cutoff", "ID", "Description",
@@ -119,15 +119,8 @@ message(sprintf(
 
 # --- ORA functions --------------------------------------------------------
 
-# Parse a colon-separated MSigDB id like "C5:GO:BP" or "C2:CP:REACTOME" — first
-# segment is the collection, the rest is the subcollection.
-run_msigdbr_ora <- function(genes, universe, coll_str) {
-  tokens <- strsplit(coll_str, ":", fixed = TRUE)[[1]]
-  gene_sets <- msigdbr(
-    species = "Homo sapiens",
-    collection = tokens[1],
-    subcollection = if (length(tokens) > 1) paste(tokens[-1], collapse = ":") else NULL
-  )
+run_msigdb_ora <- function(genes, universe, coll) {
+  gene_sets <- msigdb_sets[msigdb_sets$collection == coll, ]
   enricher(
     gene = genes, TERM2GENE = dplyr::select(gene_sets, gs_name, gene_symbol),
     universe = universe, pvalueCutoff = 1, qvalueCutoff = 1
@@ -168,7 +161,7 @@ run_ora <- function(db, dir) {
   res <- if (db == "KEGG") {
     run_kegg_ora(genes, universe_genes)
   } else {
-    run_msigdbr_ora(genes, universe_genes, db)
+    run_msigdb_ora(genes, universe_genes, db)
   }
   if (is.null(res) || nrow(res@result) == 0) {
     return(NULL)

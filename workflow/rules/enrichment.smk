@@ -1,10 +1,28 @@
 GSEA_COLLECTION_IDS = [c["id"] for c in config["enrichment"]["gsea"]["collections"]]
 ORA_DATABASE_IDS = [d["id"] for d in config["enrichment"]["ora"]["databases"]]
+MSIGDB_GENE_SETS = RESULTS / "enrichment" / "msigdb_gene_sets.rds"
+
+
+rule msigdb:
+    output:
+        MSIGDB_GENE_SETS,
+    params:
+        # KEGG is fetched by enrichKEGG in ora.R, not from MSigDB.
+        collections = list(dict.fromkeys(
+            GSEA_COLLECTION_IDS + [d for d in ORA_DATABASE_IDS if d != "KEGG"]
+        )),
+    log:
+        "logs/enrichment/msigdb.log",
+    conda:
+        "../envs/r-enrichment.yaml"
+    script:
+        "../scripts/msigdb.R"
 
 
 rule gsea:
     input:
         de = RESULTS / "de" / "{contrast}" / "deseq2_results.csv",
+        gene_sets = MSIGDB_GENE_SETS,
     output:
         table = RESULTS / "enrichment" / "{contrast}" / "gsea_combined.csv",
     params:
@@ -21,6 +39,7 @@ rule gsea:
 rule ora:
     input:
         de = RESULTS / "de" / "{contrast}" / "deseq2_results.csv",
+        gene_sets = MSIGDB_GENE_SETS,
     output:
         table = RESULTS / "enrichment" / "{contrast}" / "ora_combined.csv",
         input_genes = RESULTS / "enrichment" / "{contrast}" / "ora_input_genes.csv",
