@@ -1,8 +1,7 @@
 name: Smoke test
 
-# End-to-end sanity check using the fixture under tests/test_data.
-# Builds no images — just resolves the DAG with the pipeline source and
-# the test config to catch broken wildcards / missing inputs / rule typos.
+# Sanity checks on the fixture under tests/test_data: unit tests, lint, DAG
+# dry-runs for every stage toggle, and a real run of the network-free stages.
 
 on:
   push:
@@ -71,6 +70,48 @@ jobs:
             --configfile tests/test_data/config_disabled.yaml \
             --dry-run \
             --printshellcmds
+
+  run:
+    # Executes the network-free stages (QC, exploratory, DESeq2, GSEA/ORA on
+    # MSigDB, versions, report) on the fixture with the pinned conda envs.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up conda
+        uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          activate-environment: snakemake
+          channels: conda-forge,bioconda
+          conda-remove-defaults: true
+
+      - name: Install Snakemake
+        run: conda install -y snakemake=9
+
+      - name: Cache rule environments
+        uses: actions/cache@v4
+        with:
+          path: .snakemake/conda
+          key: conda-envs-${{ runner.os }}-${{ hashFiles('workflow/envs/**') }}
+
+      - name: Run pipeline on the fixture
+        run: |
+          snakemake \
+            --snakefile workflow/Snakefile \
+            --configfile tests/test_data/config_run.yaml \
+            --use-conda \
+            --cores 2
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: run-logs
+          path: logs/
 
   report-smoke:
     runs-on: ubuntu-latest

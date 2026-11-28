@@ -1,0 +1,49 @@
+# Executed end-to-end in CI. Stages that query remote services at run time
+# (KEGG REST, OmniPath via decoupler, L2S2) stay off so the job is network-stable.
+project:
+  name: "test-fixture-run"
+  analyst: "ci"
+  experiment:
+    cell_line: "A549"
+    compound: "TestCompound"
+    dose: "10 uM"
+    duration: "24 h"
+    notes: "offline stages executed"
+
+input:
+  counts_tsv: "tests/test_data/counts.tsv"
+  multiqc_data_dir: "tests/test_data/multiqc_report_data"
+  nfcore_pipeline_info_dir: "tests/test_data/pipeline_info"
+  samples_tsv: "tests/test_data/samples.tsv"
+  contrasts_tsv: "tests/test_data/contrasts.tsv"
+
+de:
+  primary:
+    padj: 0.05
+    abs_lfc: 1.0
+  secondary:
+    padj: 0.10
+    abs_lfc: 0.5
+
+enrichment:
+  enabled: true
+  gsea:
+    ranking: "stat"
+    collections:
+      - {id: H, label: Hallmark}
+  ora:
+    min_input_genes: 100
+    max_input_genes: 500
+    databases:
+      - {id: H, label: Hallmark}
+
+tfea:
+  enabled: false
+
+progeny:
+  enabled: false
+
+cmap:
+  enabled: false
+  top_up: 250
+  top_down: 250
